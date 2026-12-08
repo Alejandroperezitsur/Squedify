@@ -1,3 +1,5 @@
+import { demoMode } from '@/demoMode';
+import { format } from 'date-fns';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppPage } from '@/types';
@@ -17,8 +19,8 @@ interface UIState {
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
-      currentPage: 'dashboard',
-      selectedDate: new Date().toISOString().split('T')[0],
+      currentPage: demoMode ? 'agenda' : 'dashboard',
+      selectedDate: format(new Date(), 'yyyy-MM-dd'),
       isLoading: false,
       toast: null,
       setPage: (page) => set({ currentPage: page }),
@@ -27,6 +29,6 @@ export const useUIStore = create<UIState>()(
       showToast: (message, type) => set({ toast: { message, type } }),
       clearToast: () => set({ toast: null }),
     }),
-    { name: 'squedify-ui' }
+    { name: demoMode ? 'squedify-demo-ui' : 'squedify-ui' }
   )
 );

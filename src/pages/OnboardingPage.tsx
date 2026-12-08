@@ -74,6 +74,7 @@ export default function OnboardingPage() {
           <Button onClick={() => setStep(1)} className="w-full bg-teal-600 hover:bg-teal-700">
             Comenzar
           </Button>
+          <a className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline" href="?demo=1">Probar agenda de muestra</a>
         </div>
       ),
     },

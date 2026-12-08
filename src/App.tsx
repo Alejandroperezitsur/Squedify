@@ -1,3 +1,5 @@
+import { demoMode } from '@/demoMode';
+import { prepareAgenda } from '@/demo';
 import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
@@ -41,6 +43,7 @@ export default function App() {
 
   useEffect(() => {
     const init = async () => {
+      await prepareAgenda();
       await Promise.all([
         loadProfile(),
         loadServices(),
@@ -101,6 +104,7 @@ export default function App() {
   return (
     <div className="h-screen w-screen flex flex-col bg-gray-50 overflow-hidden">
       <Toaster position="top-center" richColors />
+      {demoMode && <aside className="flex items-center justify-between bg-teal-900 px-4 text-sm text-white"><strong>Agenda de muestra</strong><a className="inline-flex min-h-11 items-center underline" href="./">Salir de la muestra</a></aside>}
       <main className="flex-1 overflow-y-auto overflow-x-hidden pb-20">
         {renderPage()}
       </main>

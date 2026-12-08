@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Appointment } from '@/types';
+import { hasOverlap } from '@/lib/scheduling';
 import { db } from '@/db';
 
 interface AppointmentState {
@@ -21,11 +22,19 @@ export const useAppointmentStore = create<AppointmentState>((set, get) => ({
     set({ appointments: items, loaded: true });
   },
   addAppointment: async (appointment) => {
-    await db.appointments.add(appointment);
+    await db.transaction('rw', db.appointments, async () => {
+      const day = await db.appointments.where('date').equals(appointment.date).toArray();
+      if (appointment.status !== 'cancelled' && hasOverlap(appointment, day, appointment.id)) throw new Error('Horario ocupado');
+      await db.appointments.add(appointment);
+    });
     set({ appointments: [...get().appointments, appointment] });
   },
   updateAppointment: async (appointment) => {
-    await db.appointments.put(appointment);
+    await db.transaction('rw', db.appointments, async () => {
+      const day = await db.appointments.where('date').equals(appointment.date).toArray();
+      if (appointment.status !== 'cancelled' && hasOverlap(appointment, day, appointment.id)) throw new Error('Horario ocupado');
+      await db.appointments.put(appointment);
+    });
     set({
       appointments: get().appointments.map((a) =>
         a.id === appointment.id ? appointment : a

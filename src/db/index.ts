@@ -1,3 +1,4 @@
+import { demoMode } from '@/demoMode';
 import Dexie, { type Table } from 'dexie';
 import type { Appointment, BusinessProfile, Client, Service } from '@/types';
 
@@ -8,7 +9,7 @@ export class SquedifyDB extends Dexie {
   appointments!: Table<Appointment, string>;
 
   constructor() {
-    super('SquedifyDB');
+    super(demoMode ? 'SquedifyDemo' : 'SquedifyDB');
     this.version(1).stores({
       business: 'id',
       services: 'id',

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, Plus, Clock } from 'lucide-react';
 import { format, addDays, subDays, parseISO, startOfWeek, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -7,9 +7,12 @@ import { useAppointmentStore } from '@/store/appointmentStore';
 import { useServiceStore } from '@/store/serviceStore';
 import { useClientStore } from '@/store/clientStore';
 import { useUIStore } from '@/store/uiStore';
+import NewAppointmentPage from './NewAppointmentPage';
 import { detectDeadTime } from '@/lib/scheduling';
 
 export default function AgendaPage() {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const update = useAppointmentStore(s => s.updateAppointment);
   const profile = useBusinessStore((s) => s.profile);
   const appointments = useAppointmentStore((s) => s.appointments);
   const services = useServiceStore((s) => s.services);
@@ -80,6 +83,9 @@ export default function AgendaPage() {
     const newDate = addDays(currentDate, 1);
     setSelectedDate(format(newDate, 'yyyy-MM-dd'));
   };
+
+  const editing = appointments.find(a => a.id === editingId);
+  if (editing) return <NewAppointmentPage existing={editing} onDone={() => setEditingId(null)} />;
 
   const dateLabel = format(currentDate, "EEEE, d MMM", { locale: es });
 
@@ -185,6 +191,12 @@ export default function AgendaPage() {
                     <p className="text-xs text-gray-500 mt-0.5">
                       {service?.name || 'Servicio'} · {item.data.startTime} - {item.data.endTime}
                     </p>
+                    {item.data.status === 'scheduled' && <div className="flex flex-wrap gap-x-4 text-sm text-teal-800">
+                      <button className="min-h-11 underline" onClick={() => setEditingId(item.data!.id)}>Reprogramar</button>
+                      <button className="min-h-11 underline" onClick={async () => {
+                        if (confirm('¿Cancelar esta cita y liberar el horario?')) await update({ ...item.data!, status: 'cancelled' });
+                      }}>Cancelar cita</button>
+                    </div>}
                     {item.data.notes && (
                       <p className="text-xs text-gray-400 mt-1 italic">{item.data.notes}</p>
                     )}

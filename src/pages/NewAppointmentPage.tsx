@@ -13,21 +13,25 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Appointment, Client } from '@/types';
 
-export default function NewAppointmentPage() {
+export default function NewAppointmentPage({ existing, onDone }: { existing?: Appointment; onDone?: () => void } = {}) {
   const profile = useBusinessStore((s) => s.profile);
   const services = useServiceStore((s) => s.services);
   const clients = useClientStore((s) => s.clients);
   const addClient = useClientStore((s) => s.addClient);
-  const appointments = useAppointmentStore((s) => s.appointments);
+  const all = useAppointmentStore((s) => s.appointments);
+  const appointments = useMemo(() => all.filter(a => a.id !== existing?.id), [all, existing?.id]);
+  const updateAppointment = useAppointmentStore(s => s.updateAppointment);
+  const selectedDate = useUIStore(s => s.selectedDate);
+  const setSelectedDate = useUIStore(s => s.setSelectedDate);
   const addAppointment = useAppointmentStore((s) => s.addAppointment);
   const setPage = useUIStore((s) => s.setPage);
   const showToast = useUIStore((s) => s.showToast);
 
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [selectedServiceId, setSelectedServiceId] = useState('');
-  const [selectedClientId, setSelectedClientId] = useState('');
-  const [selectedTime, setSelectedTime] = useState('');
-  const [notes, setNotes] = useState('');
+  const [date, setDate] = useState(existing?.date ?? selectedDate);
+  const [selectedServiceId, setSelectedServiceId] = useState(existing?.serviceId ?? '');
+  const [selectedClientId, setSelectedClientId] = useState(existing?.clientId ?? '');
+  const [selectedTime, setSelectedTime] = useState(existing?.startTime ?? '');
+  const [notes, setNotes] = useState(existing?.notes ?? '');
   const [clientSearch, setClientSearch] = useState('');
   const [showNewClient, setShowNewClient] = useState(false);
   const [newClientName, setNewClientName] = useState('');
@@ -88,7 +92,7 @@ export default function NewAppointmentPage() {
     const endTime = format(end, 'HH:mm');
 
     const newApt: Appointment = {
-      id: crypto.randomUUID(),
+      id: existing?.id ?? crypto.randomUUID(),
       clientId: selectedClientId,
       serviceId: selectedService.id,
       date,
@@ -103,8 +107,15 @@ export default function NewAppointmentPage() {
       return;
     }
 
-    await addAppointment(newApt);
-    showToast('Cita creada con éxito', 'success');
+    if (!slots.some(slot => slot.available && slot.time === selectedTime)) { setError('Elige un horario disponible'); return; }
+    try {
+      await (existing ? updateAppointment(newApt) : addAppointment(newApt));
+    } catch {
+      setError('No se pudo guardar. Comprueba que el horario siga disponible.'); return;
+    }
+    setSelectedDate(date);
+    showToast(existing ? 'Cita reprogramada' : 'Cita creada con éxito', 'success');
+    onDone?.();
     setPage('agenda');
   };
 
@@ -113,12 +124,12 @@ export default function NewAppointmentPage() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <button
-          onClick={() => setPage('dashboard')}
+          onClick={() => onDone ? onDone() : setPage('agenda')}
           className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <h1 className="text-lg font-bold text-gray-900">Nueva cita</h1>
+        <h1 className="text-lg font-bold text-gray-900">{existing ? 'Reprogramar cita' : 'Nueva cita'}</h1>
       </div>
 
       {error && (
@@ -315,7 +326,7 @@ export default function NewAppointmentPage() {
         disabled={!selectedServiceId || !selectedClientId || !selectedTime}
         className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-base"
       >
-        Crear cita
+        {existing ? 'Guardar cambio' : 'Crear cita'}
       </Button>
 
       {/* New client dialog */}
