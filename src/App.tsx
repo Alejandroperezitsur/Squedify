@@ -21,6 +21,7 @@ import NewAppointmentPage from '@/pages/NewAppointmentPage';
 import ServicesPage from '@/pages/ServicesPage';
 import ClientsPage from '@/pages/ClientsPage';
 import SettingsPage from '@/pages/SettingsPage';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 import type { AppPage } from '@/types';
@@ -40,6 +41,8 @@ export default function App() {
   const { loaded: clientsLoaded, loadClients } = useClientStore();
   const { loaded: appointmentsLoaded, loadAppointments } = useAppointmentStore();
   const [initDone, setInitDone] = useState(false);
+  const [initError, setInitError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     const init = async () => {
@@ -52,8 +55,8 @@ export default function App() {
       ]);
       setInitDone(true);
     };
-    init();
-  }, [loadProfile, loadServices, loadClients, loadAppointments]);
+    void init().catch(() => setInitError(true));
+  }, [loadAttempt, loadProfile, loadServices, loadClients, loadAppointments]);
 
   useEffect(() => {
     if (toastMsg) {
@@ -62,14 +65,25 @@ export default function App() {
     }
   }, [toastMsg, clearToast]);
 
+  if (initError) return (
+    <main className="mx-auto max-w-sm space-y-4 p-6">
+      <p role="alert">No se pudo cargar la agenda.</p>
+      <button className="min-h-11 rounded-lg border px-4" onClick={() => {
+        setInitError(false);
+        setLoadAttempt(value => value + 1);
+      }}>Reintentar</button>
+    </main>
+  );
+
   if (!initDone || !businessLoaded || !servicesLoaded || !clientsLoaded || !appointmentsLoaded) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-teal-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-teal-700 font-medium">Cargando Squedify...</p>
-        </div>
-      </div>
+      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-6" role="status">
+        <span className="sr-only">Cargando agenda…</span>
+        <Skeleton className="mx-auto h-10 w-36 rounded-lg motion-reduce:animate-none" />
+        <Skeleton className="h-14 w-full rounded-xl motion-reduce:animate-none" />
+        <Skeleton className="h-24 w-full rounded-xl motion-reduce:animate-none" />
+        <Skeleton className="h-16 w-full rounded-xl motion-reduce:animate-none" />
+      </main>
     );
   }
 
@@ -113,7 +127,7 @@ export default function App() {
       {currentPage !== 'new-appointment' && currentPage !== 'onboarding' && (
         <button
           onClick={() => setPage('new-appointment')}
-          className="fixed bottom-20 right-4 z-50 w-14 h-14 bg-teal-600 hover:bg-teal-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all active:scale-95"
+          className="appointment-fab fixed bottom-20 right-4 z-50 w-14 h-14 bg-teal-600 hover:bg-teal-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all active:scale-95"
           aria-label="Nueva cita"
         >
           <Plus className="w-6 h-6" />

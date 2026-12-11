@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { ArrowLeft, Sparkles, UserPlus, Check, AlertCircle } from 'lucide-react';
 import { format, parseISO, addMinutes } from 'date-fns';
 import { useBusinessStore } from '@/store/businessStore';
@@ -11,15 +11,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { Appointment, Client } from '@/types';
+import type { Appointment, Client, DeadTimeBlock } from '@/types';
 
-export default function NewAppointmentPage({ existing, onDone }: { existing?: Appointment; onDone?: () => void } = {}) {
+interface AppointmentFormProps {
+  existing?: Appointment;
+  reservationGap?: DeadTimeBlock;
+  onDone?: (saved?: Appointment) => void;
+}
+
+export default function NewAppointmentPage({ existing, reservationGap, onDone }: AppointmentFormProps = {}) {
   const profile = useBusinessStore((s) => s.profile);
   const services = useServiceStore((s) => s.services);
   const clients = useClientStore((s) => s.clients);
   const addClient = useClientStore((s) => s.addClient);
   const all = useAppointmentStore((s) => s.appointments);
   const appointments = useMemo(() => all.filter(a => a.id !== existing?.id), [all, existing?.id]);
+  const loadAppointments = useAppointmentStore(s => s.loadAppointments);
   const updateAppointment = useAppointmentStore(s => s.updateAppointment);
   const selectedDate = useUIStore(s => s.selectedDate);
   const setSelectedDate = useUIStore(s => s.setSelectedDate);
@@ -37,28 +44,34 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
   const [newClientName, setNewClientName] = useState('');
   const [newClientPhone, setNewClientPhone] = useState('');
   const [error, setError] = useState('');
+  const [limitToGap, setLimitToGap] = useState(Boolean(reservationGap));
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
+  const activeGap = limitToGap ? reservationGap : undefined;
 
   const selectedService = services.find((s) => s.id === selectedServiceId);
 
   const closed = !!profile && date !== '' && !isOpenOn(date, profile);
   const nextDate = closed && profile ? nextOpenDay(date, profile) : undefined;
-  const slots = useMemo(() => {
-    if (!profile || !selectedService || closed || !date) return [];
-    const baseSlots = getAvailableSlots(
-      date,
-      profile.workingHours,
-      profile.slotDuration,
-      appointments,
-      selectedService.duration
-    );
-    return suggestBestSlots(
-      baseSlots,
-      appointments,
-      date,
-      selectedService.duration,
-      profile.slotDuration
-    );
-  }, [date, profile, selectedService, appointments, closed]);
+  function slotsForService(duration: number) {
+    if (!profile || closed || !date) return [];
+    const base = getAvailableSlots(date, profile.workingHours, profile.slotDuration, appointments, duration);
+    return activeGap ? base.filter(slot =>
+      slot.time >= activeGap.start && format(addMinutes(parseISO(date + 'T' + slot.time), duration), 'HH:mm') <= activeGap.end,
+    ) : base;
+  }
+
+  const startChoices = selectedService ? slotsForService(selectedService.duration) : [];
+  const slots = profile && selectedService
+    ? suggestBestSlots(startChoices, appointments, date, selectedService.duration, profile.slotDuration)
+    : [];
+  const visibleServices = activeGap
+    ? services.filter(service => slotsForService(service.duration).some(slot => slot.available))
+    : services;
+  const selectedSlotAvailable = slots.some(slot => slot.available && slot.time === selectedTime);
+  const endTime = selectedTime && date && selectedService && selectedSlotAvailable
+    ? format(addMinutes(parseISO(date + 'T' + selectedTime), selectedService.duration), 'HH:mm')
+    : '';
 
   const filteredClients = useMemo(() => {
     if (!clientSearch.trim()) return clients;
@@ -83,15 +96,14 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
   };
 
   const handleSubmit = async () => {
+    if (submitting.current) return;
     setError('');
     if (!selectedService || !selectedClientId || !selectedTime) {
       setError('Selecciona servicio, cliente y horario');
       return;
     }
 
-    const start = parseISO(`${date}T${selectedTime}`);
-    const end = addMinutes(start, selectedService.duration);
-    const endTime = format(end, 'HH:mm');
+    if (!endTime) { setError('Elige un horario disponible'); return; }
 
     const newApt: Appointment = {
       id: existing?.id ?? crypto.randomUUID(),
@@ -109,33 +121,53 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
       return;
     }
 
-    if (!slots.some(slot => slot.available && slot.time === selectedTime)) { setError('Elige un horario disponible'); return; }
+    submitting.current = true;
+    setSaving(true);
     try {
       await (existing ? updateAppointment(newApt) : addAppointment(newApt));
-    } catch {
-      setError('No se pudo guardar. Comprueba que el horario siga disponible.'); return;
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Horario ocupado') {
+        await loadAppointments().catch(() => undefined);
+        setSelectedTime('');
+        setError('El horario acaba de ocuparse. Elige otra hora.');
+      } else {
+        setError('No se pudo guardar la cita. Revisa el horario e inténtalo de nuevo.');
+      }
+      return;
+    } finally {
+      submitting.current = false;
+      setSaving(false);
     }
     setSelectedDate(date);
     showToast(existing ? 'Cita reprogramada' : 'Cita creada con éxito', 'success');
-    onDone?.();
+    onDone?.(newApt);
     setPage('agenda');
   };
 
   return (
-    <div className="px-4 pt-6 pb-24 space-y-5 max-w-lg mx-auto">
+    <div data-appointment-form className="px-4 pt-6 pb-10 space-y-5 max-w-lg mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => onDone ? onDone() : setPage('agenda')}
-          className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
+          aria-label="Volver a la agenda"
+          className="w-11 h-11 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <h1 className="text-lg font-bold text-gray-900">{existing ? 'Reprogramar cita' : 'Nueva cita'}</h1>
       </div>
 
+      {activeGap && <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2">
+        <p className="text-sm font-semibold text-teal-950">Horario disponible · {activeGap.start}–{activeGap.end}</p>
+        <button type="button" className="min-h-11 text-sm text-teal-900 underline" onClick={() => {
+          setLimitToGap(false);
+          setSelectedTime('');
+        }}>Ver otros horarios</button>
+      </div>}
+
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2 text-sm text-red-700">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2 text-sm text-red-700">
           <AlertCircle className="w-4 h-4 shrink-0" />
           {error}
         </div>
@@ -156,15 +188,18 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
               Crear servicio
             </Button>
           </div>
+        ) : visibleServices.length === 0 ? (
+          <p role="status" className="text-sm text-gray-700">Ningún servicio cabe en este horario.</p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            {services.map((service) => (
+            {visibleServices.map((service) => (
               <button
                 key={service.id}
                 onClick={() => {
                   setSelectedServiceId(service.id);
-                  setSelectedTime('');
+                  setSelectedTime(activeGap ? slotsForService(service.duration).find(slot => slot.available)?.time ?? '' : '');
                 }}
+                aria-pressed={selectedServiceId === service.id}
                 className={`p-3 rounded-xl border text-left transition-all ${
                   selectedServiceId === service.id
                     ? 'border-teal-500 bg-teal-50 shadow-sm'
@@ -215,7 +250,7 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
                   setSelectedClientId(client.id);
                   setClientSearch(client.name);
                 }}
-                className="w-full px-4 py-2.5 text-left hover:bg-gray-50 flex items-center justify-between border-b border-gray-100 last:border-0"
+                className="w-full min-h-11 px-4 py-2.5 text-left hover:bg-gray-50 flex items-center justify-between border-b border-gray-100 last:border-0"
               >
                 <span className="text-sm text-gray-900">{client.name}</span>
                 {client.phone && <span className="text-xs text-gray-400">{client.phone}</span>}
@@ -262,11 +297,13 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
 
       {/* Date */}
       <div className="space-y-2">
-        <Label>Fecha</Label>
+        <Label htmlFor="appointment-date">Fecha</Label>
         <Input
+          id="appointment-date"
           type="date"
           value={date}
           onChange={(e) => {
+            setLimitToGap(false);
             setDate(e.target.value);
             setSelectedTime('');
           }}
@@ -290,12 +327,14 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
             )}
           </div>
           <div className="grid grid-cols-4 gap-2">
+            {!slots.some(slot => slot.available) && <p className="col-span-4 py-2 text-sm text-gray-700">No quedan horarios para este servicio.</p>}
             {slots.map((slot) => (
               <button
                 key={slot.time}
                 disabled={!slot.available}
+                aria-pressed={selectedTime === slot.time}
                 onClick={() => setSelectedTime(slot.time)}
-                className={`py-2.5 rounded-lg text-sm font-medium transition-all relative ${
+                className={`min-h-11 py-2.5 rounded-lg text-sm font-medium transition-all relative ${
                   !slot.available
                     ? 'bg-gray-100 text-gray-300 cursor-not-allowed'
                     : selectedTime === slot.time
@@ -326,10 +365,14 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
         />
       </div>
 
+      {endTime && <p className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-950" aria-live="polite">
+        Inicio <strong>{selectedTime}</strong> · Termina <strong>{endTime}</strong>
+      </p>}
+
       {/* Submit */}
       <Button
         onClick={handleSubmit}
-        disabled={closed || !selectedServiceId || !selectedClientId || !selectedTime}
+        disabled={saving || closed || !selectedServiceId || !selectedClientId || !selectedSlotAvailable}
         className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-base"
       >
         {existing ? 'Guardar cambio' : 'Crear cita'}

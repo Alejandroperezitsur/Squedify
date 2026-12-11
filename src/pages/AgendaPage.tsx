@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, Plus, Clock } from 'lucide-react';
 import { format, addDays, subDays, parseISO, startOfWeek, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -7,11 +7,21 @@ import { useAppointmentStore } from '@/store/appointmentStore';
 import { useServiceStore } from '@/store/serviceStore';
 import { useClientStore } from '@/store/clientStore';
 import { useUIStore } from '@/store/uiStore';
+import type { Appointment, DeadTimeBlock } from '@/types';
 import NewAppointmentPage from './NewAppointmentPage';
 import { detectDeadTime, isOpenOn, nextOpenDay } from '@/lib/scheduling';
 
 export default function AgendaPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [reservationGap, setReservationGap] = useState<DeadTimeBlock>();
+  const [savedId, setSavedId] = useState<string>();
+  const savedEntry = useRef<HTMLDivElement>(null);
+  const showToast = useUIStore(s => s.showToast);
+
+  useEffect(() => {
+    if (!savedId) return;
+    savedEntry.current?.focus();
+  }, [savedId]);
   const update = useAppointmentStore(s => s.updateAppointment);
   const profile = useBusinessStore((s) => s.profile);
   const appointments = useAppointmentStore((s) => s.appointments);
@@ -87,12 +97,20 @@ export default function AgendaPage() {
   };
 
   const editing = appointments.find(a => a.id === editingId);
-  if (editing) return <NewAppointmentPage existing={editing} onDone={() => setEditingId(null)} />;
+  function closeForm(saved?: Appointment) {
+    setEditingId(null);
+    setReservationGap(undefined);
+    if (saved) setSavedId(saved.id);
+  }
+
+  if (editing || reservationGap) {
+    return <NewAppointmentPage existing={editing} reservationGap={reservationGap} onDone={closeForm} />;
+  }
 
   const dateLabel = format(currentDate, "EEEE, d MMM", { locale: es });
 
   return (
-    <div className="px-4 pt-6 pb-4 space-y-4 max-w-lg mx-auto">
+    <div className="px-4 pt-6 pb-4 space-y-4 max-w-2xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between">
         <button
@@ -104,7 +122,7 @@ export default function AgendaPage() {
         </button>
         <div className="text-center">
           <p className="text-sm font-bold text-gray-900 capitalize">{dateLabel}</p>
-          <p className="text-[10px] text-gray-400">
+          <p className="text-xs text-gray-600">
             {dayAppointments.length} citas · {deadBlocks.length} huecos
           </p>
         </div>
@@ -131,9 +149,9 @@ export default function AgendaPage() {
               aria-pressed={isSelected}
               aria-label={format(day, 'EEEE d MMMM', { locale: es }) + (profile && !isOpenOn(dayStr, profile) ? ', cerrado' : '')}
               onClick={() => setSelectedDate(dayStr)}
-              className={`flex-1 py-2 rounded-xl flex flex-col items-center gap-0.5 transition-colors ${
+              className={`flex-1 min-w-0 min-h-11 py-2 rounded-xl flex flex-col items-center gap-0.5 transition-colors ${
                 isSelected
-                  ? 'bg-teal-600 text-white shadow-md'
+                  ? 'bg-teal-700 text-white shadow-md'
                   : 'bg-white text-gray-500 hover:bg-gray-50 border border-gray-100'
               }`}
             >
@@ -177,25 +195,29 @@ export default function AgendaPage() {
             </button>
           </div>
         ) : (
-          timelineItems.map((item, idx) => {
+          timelineItems.map(item => {
             if (item.type === 'appointment' && item.data) {
-              const service = getService(item.data.serviceId);
-              const client = getClient(item.data.clientId);
+              const appointment = item.data;
+              const service = getService(appointment.serviceId);
+              const client = getClient(appointment.clientId);
+              const justSaved = appointment.id === savedId;
               return (
                 <div
-                  key={item.data.id}
-                  className="bg-white rounded-xl p-4 border border-gray-100 shadow-sm flex items-start gap-3"
+                  key={appointment.id}
+                  ref={justSaved ? savedEntry : undefined}
+                  tabIndex={justSaved ? -1 : undefined}
+                  className={'bg-white rounded-xl p-4 border shadow-sm flex items-start gap-3 ' + (justSaved ? 'booking-saved border-teal-500' : 'border-gray-200')}
                 >
                   <div
                     className="w-1.5 h-full min-h-[40px] rounded-full shrink-0 self-stretch"
                     style={{ backgroundColor: service?.color || '#0f766e' }}
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                       <p className="text-sm font-semibold text-gray-900">
                         {client?.name || 'Cliente'}
                       </p>
-                      <span className="text-xs text-gray-400 font-mono">
+                      <span className="text-xs text-gray-700 tabular-nums">
                         {item.data.startTime}
                       </span>
                     </div>
@@ -203,9 +225,15 @@ export default function AgendaPage() {
                       {service?.name || 'Servicio'} · {item.data.startTime} - {item.data.endTime}
                     </p>
                     {item.data.status === 'scheduled' && <div className="flex flex-wrap gap-x-4 text-sm text-teal-800">
-                      <button className="min-h-11 underline" onClick={() => setEditingId(item.data!.id)}>Reprogramar</button>
+                      <button className="min-h-11 underline" onClick={() => setEditingId(appointment.id)}>Reprogramar</button>
                       <button className="min-h-11 underline" onClick={async () => {
-                        if (confirm('¿Cancelar esta cita y liberar el horario?')) await update({ ...item.data!, status: 'cancelled' });
+                        if (!confirm('¿Cancelar esta cita y liberar el horario?')) return;
+                        try {
+                          await update({ ...appointment, status: 'cancelled' });
+                          showToast('Cita cancelada. Horario disponible.', 'success');
+                        } catch {
+                          showToast('No se pudo cancelar la cita.', 'error');
+                        }
                       }}>Cancelar cita</button>
                     </div>}
                     {item.data.notes && (
@@ -213,28 +241,35 @@ export default function AgendaPage() {
                     )}
                   </div>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                       item.data.status === 'completed'
                         ? 'bg-green-100 text-green-700'
                         : 'bg-blue-100 text-blue-700'
                     }`}
                   >
-                    {item.data.status === 'completed' ? 'Hecha' : 'Pend'}
+                    {item.data.status === 'completed' ? 'Completada' : 'Pendiente'}
                   </span>
                 </div>
               );
             } else {
               return (
                 <div
-                  key={`dead-${idx}`}
-                  className="flex items-center gap-3 py-1 px-2"
+                  key={item.startTime + '-' + item.endTime}
+                  className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-dashed border-teal-300 bg-teal-50/70 px-3 py-1"
                 >
-                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <div className="flex-1 h-px bg-amber-200" />
-                  <span className="text-[10px] text-amber-500 font-medium whitespace-nowrap">
-                    Hueco {item.startTime}-{item.endTime} ({item.duration}m)
-                  </span>
-                  <div className="flex-1 h-px bg-amber-200" />
+                  <div className="flex items-center gap-2 text-sm text-teal-950">
+                    <Clock aria-hidden="true" className="size-4 shrink-0 text-teal-700" />
+                    <span className="tabular-nums">{item.startTime}–{item.endTime}</span>
+                    <span className="text-xs text-teal-900">{item.duration} min</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-md px-2 text-sm font-semibold text-teal-900 hover:underline focus-visible:outline-2"
+                    onClick={() => {
+                      setSavedId(undefined);
+                      setReservationGap({ start: item.startTime, end: item.endTime, duration: item.duration });
+                    }}
+                  >Reservar aquí<span className="sr-only"> de {item.startTime} a {item.endTime}</span></button>
                 </div>
               );
             }

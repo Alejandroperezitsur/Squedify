@@ -92,3 +92,12 @@
     scroll-behavior: auto !important;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .booking-saved { animation: booking-saved 200ms ease-out; }
+}
+@keyframes booking-saved {
+  from { background-color: #b8ece1; transform: translateY(-3px); }
+  to { background-color: white; transform: translateY(0); }
+}
+
+body:has([data-appointment-form]) .appointment-fab { display: none; }

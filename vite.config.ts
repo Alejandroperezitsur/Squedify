@@ -12,8 +12,9 @@ export default defineConfig({
     enforce: 'post',
     generateBundle(_, bundle) {
       const files = [...Object.keys(bundle), 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-32.png', 'apple-touch-icon.png'];
-      const revision = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16);
-      const worker = readFileSync('public/sw.js', 'utf8').replace('__BUILD_ID__', revision)
+      const template = readFileSync('public/sw.js', 'utf8');
+      const revision = createHash('sha256').update(template).update(JSON.stringify(files)).digest('hex').slice(0, 16);
+      const worker = template.replace('__BUILD_ID__', revision)
         .replace('/*BUILD_ASSETS*/[]', JSON.stringify(files));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker });
     },

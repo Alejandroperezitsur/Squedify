@@ -17,7 +17,8 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req.mode === 'navigate' ? url('index.html') : req);
+    const asset = req.mode === 'navigate' ? url('index.html') : req.url;
+    const hit = await cache.match(asset, { ignoreVary: true });
     return hit || fetch(req);
   })());
 });

@@ -149,58 +149,31 @@ export function detectDeadTime(
   if (!workingHours || !workingHours.start || !workingHours.end) return [];
   const dayStart = parseTime(workingHours.start);
   const dayEnd = parseTime(workingHours.end);
+  if (!isBefore(dayStart, dayEnd)) return [];
 
-  const dayAppointments = appointments
-    .filter((a) => a.date === date && a.status !== 'cancelled')
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const occupied = appointments
+    .filter(appointment => appointment.date === date && appointment.status !== 'cancelled')
+    .sort((left, right) => left.startTime.localeCompare(right.startTime));
+  const gaps: DeadTimeBlock[] = [];
+  let cursor = dayStart;
 
-  const deadBlocks: DeadTimeBlock[] = [];
-
-  // Check gap from day start to first appointment
-  if (dayAppointments.length > 0) {
-    const firstApt = dayAppointments[0];
-    const firstStart = parseTime(firstApt.startTime);
-    const gapStart = (firstStart.getTime() - dayStart.getTime()) / 60000;
-    if (gapStart >= minGap) {
-      deadBlocks.push({
-        start: workingHours.start,
-        end: firstApt.startTime,
-        duration: gapStart,
-      });
+  function addGap(end: Date) {
+    const duration = (end.getTime() - cursor.getTime()) / 60000;
+    if (duration >= minGap) {
+      gaps.push({ start: format(cursor, 'HH:mm'), end: format(end, 'HH:mm'), duration });
     }
   }
 
-  // Check gaps between appointments
-  for (let i = 0; i < dayAppointments.length - 1; i++) {
-    const currentEnd = parseTime(dayAppointments[i].endTime);
-    const nextStart = parseTime(dayAppointments[i + 1].startTime);
-    const gap = (nextStart.getTime() - currentEnd.getTime()) / 60000;
-
-    if (gap >= minGap) {
-      deadBlocks.push({
-        start: dayAppointments[i].endTime,
-        end: dayAppointments[i + 1].startTime,
-        duration: gap,
-      });
-    }
+  for (const appointment of occupied) {
+    const start = parseTime(appointment.startTime);
+    const end = parseTime(appointment.endTime);
+    if (!isBefore(start, end) || !isAfter(end, cursor)) continue;
+    if (!isBefore(start, dayEnd)) break;
+    if (isAfter(start, cursor)) addGap(start);
+    if (isAfter(end, cursor)) cursor = end;
   }
-
-  // Check gap from last appointment to day end
-  if (dayAppointments.length > 0) {
-    const lastApt = dayAppointments[dayAppointments.length - 1];
-    const lastEnd = parseTime(lastApt.endTime);
-    const gapEnd = (dayEnd.getTime() - lastEnd.getTime()) / 60000;
-    if (gapEnd >= minGap) {
-      deadBlocks.push({
-        start: lastApt.endTime,
-        end: workingHours.end,
-        duration: gapEnd,
-      });
-    }
-  }
-
-  // If no appointments, entire day is dead (but we don't report it as such)
-  return deadBlocks;
+  addGap(dayEnd);
+  return gaps;
 }
 
 /**
@@ -221,10 +194,7 @@ export function hasOverlap(
     const aptStart = parseTime(apt.startTime);
     const aptEnd = parseTime(apt.endTime);
 
-    return (
-      (isBefore(newStart, aptEnd) || isEqual(newStart, aptEnd)) &&
-      (isBefore(aptStart, newEnd) || isEqual(aptStart, newEnd))
-    );
+    return isBefore(newStart, aptEnd) && isBefore(aptStart, newEnd);
   });
 }
 
