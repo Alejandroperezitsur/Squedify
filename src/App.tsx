@@ -116,10 +116,10 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-gray-50 overflow-hidden">
+    <div className="h-dvh w-full flex flex-col bg-gray-50 overflow-hidden">
       <Toaster position="top-center" richColors />
       {demoMode && <aside className="flex items-center justify-between bg-teal-900 px-4 text-sm text-white"><strong>Agenda de muestra</strong><a className="inline-flex min-h-11 items-center underline" href="./">Salir de la muestra</a></aside>}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden pb-20">
+      <main className="agenda-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-20">
         {renderPage()}
       </main>
 
@@ -135,7 +135,7 @@ export default function App() {
       )}
 
       {/* Bottom nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-2 pb-safe">
+      <nav className="agenda-nav fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-2 pb-safe">
         <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
           {navItems.map((item) => {
             const Icon = item.icon;

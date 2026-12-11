@@ -101,3 +101,20 @@
 }
 
 body:has([data-appointment-form]) .appointment-fab { display: none; }
+
+.appointment-summary {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 639px) {
+  body:has([data-appointment-form]) .agenda-nav { display: none; }
+  .agenda-scroll:has([data-appointment-form]) { padding-bottom: 0; }
+  .appointment-summary {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    box-shadow: 0 -6px 16px rgb(15 23 42 / 6%);
+  }
+  [data-appointment-form]:has(input:focus, textarea:focus) .appointment-summary {
+    position: static;
+  }
+}
