@@ -12,7 +12,8 @@ import NewAppointmentPage from './NewAppointmentPage';
 import { detectDeadTime, isOpenOn, nextOpenDay } from '@/lib/scheduling';
 
 export default function AgendaPage() {
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Appointment>();
+  const [updatingId, setUpdatingId] = useState<string>();
   const [reservationGap, setReservationGap] = useState<DeadTimeBlock>();
   const [savedId, setSavedId] = useState<string>();
   const savedEntry = useRef<HTMLDivElement>(null);
@@ -96,9 +97,24 @@ export default function AgendaPage() {
     setSelectedDate(format(newDate, 'yyyy-MM-dd'));
   };
 
-  const editing = appointments.find(a => a.id === editingId);
+  const cancelled = appointments.filter(appointment => appointment.date === selectedDate && appointment.status === 'cancelled');
+
+  async function closeAppointment(appointment: Appointment, status: 'completed' | 'cancelled') {
+    if (updatingId || (status === 'cancelled' && !confirm('¿Cancelar esta cita y liberar el horario?'))) return;
+    setUpdatingId(appointment.id);
+    try {
+      await update({ ...appointment, status }, appointment);
+      showToast(status === 'completed' ? 'Cita marcada como atendida.' : 'Cita cancelada. Horario disponible.', 'success');
+    } catch (error) {
+      const stale = error instanceof Error && error.message === 'La cita cambió en otra pestaña';
+      showToast(stale ? 'La cita cambió en otra pestaña. Agenda actualizada.' : 'No se pudo actualizar la cita.', 'error');
+    } finally {
+      setUpdatingId(undefined);
+    }
+  }
+
   function closeForm(saved?: Appointment) {
-    setEditingId(null);
+    setEditing(undefined);
     setReservationGap(undefined);
     if (saved) setSavedId(saved.id);
   }
@@ -123,7 +139,7 @@ export default function AgendaPage() {
         <div className="text-center">
           <p className="text-sm font-bold text-gray-900 capitalize">{dateLabel}</p>
           <p className="text-xs text-gray-600">
-            {dayAppointments.length} citas · {deadBlocks.length} huecos
+            {dayAppointments.filter(appointment => appointment.status === 'scheduled').length} pendientes · {dayAppointments.filter(appointment => appointment.status === 'completed').length} atendidas
           </p>
         </div>
         <button
@@ -224,18 +240,15 @@ export default function AgendaPage() {
                     <p className="text-xs text-gray-500 mt-0.5">
                       {service?.name || 'Servicio'} · {item.data.startTime} - {item.data.endTime}
                     </p>
-                    {item.data.status === 'scheduled' && <div className="flex flex-wrap gap-x-4 text-sm text-teal-800">
-                      <button className="min-h-11 underline" onClick={() => setEditingId(appointment.id)}>Reprogramar</button>
-                      <button className="min-h-11 underline" onClick={async () => {
-                        if (!confirm('¿Cancelar esta cita y liberar el horario?')) return;
-                        try {
-                          await update({ ...appointment, status: 'cancelled' });
-                          showToast('Cita cancelada. Horario disponible.', 'success');
-                        } catch {
-                          showToast('No se pudo cancelar la cita.', 'error');
-                        }
-                      }}>Cancelar cita</button>
-                    </div>}
+                    {appointment.status === 'scheduled' && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+                        <button type="button" disabled={Boolean(updatingId)} className="min-h-11 rounded-lg bg-teal-50 px-3 font-semibold text-teal-900 hover:bg-teal-100 disabled:opacity-60"
+                          onClick={() => void closeAppointment(appointment, 'completed')}>Marcar como atendida</button>
+                        <button type="button" disabled={Boolean(updatingId)} className="min-h-11 text-teal-800 underline" onClick={() => setEditing(appointment)}>Reprogramar</button>
+                        <button type="button" disabled={Boolean(updatingId)} className="min-h-11 text-gray-600 underline"
+                          onClick={() => void closeAppointment(appointment, 'cancelled')}>Cancelar cita</button>
+                      </div>
+                    )}
                     {item.data.notes && (
                       <p className="text-xs text-gray-400 mt-1 italic">{item.data.notes}</p>
                     )}
@@ -247,7 +260,7 @@ export default function AgendaPage() {
                         : 'bg-blue-100 text-blue-700'
                     }`}
                   >
-                    {item.data.status === 'completed' ? 'Completada' : 'Pendiente'}
+                    {item.data.status === 'completed' ? 'Atendida' : 'Pendiente'}
                   </span>
                 </div>
               );
@@ -276,6 +289,21 @@ export default function AgendaPage() {
           })
         )}
       </div>
+      {cancelled.length > 0 && (
+        <details className="rounded-xl border border-gray-200 bg-white px-4">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-gray-700">
+            Citas canceladas ({cancelled.length})
+          </summary>
+          <ul className="space-y-2 border-t py-3 text-sm text-gray-600">
+            {cancelled.map(appointment => (
+              <li key={appointment.id} className="flex flex-wrap justify-between gap-x-3">
+                <span>{getClient(appointment.clientId)?.name ?? 'Cliente'} · {getService(appointment.serviceId)?.name ?? 'Servicio'}</span>
+                <span className="tabular-nums">{appointment.startTime}–{appointment.endTime}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

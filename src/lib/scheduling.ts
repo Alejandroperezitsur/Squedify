@@ -1,5 +1,5 @@
 import { parse, format, addMinutes, isBefore, isAfter, isEqual, parseISO, addDays } from 'date-fns';
-import type { Appointment, WorkingHours, TimeSlot, DeadTimeBlock, BusinessProfile } from '@/types';
+import type { Appointment, WorkingHours, TimeSlot, DeadTimeBlock, BusinessProfile, DayMetrics } from '@/types';
 
 export function isOpenOn(date: string, profile: BusinessProfile): boolean {
   return (profile.daysOpen ?? [1, 2, 3, 4, 5]).includes(parseISO(date).getDay());
@@ -205,17 +205,12 @@ export function calculateDayMetrics(
   date: string,
   workingHours: WorkingHours,
   appointments: Appointment[]
-): {
-  totalSlots: number;
-  occupiedSlots: number;
-  deadTimeMinutes: number;
-  occupancyRate: number;
-  totalAppointments: number;
-} {
+): DayMetrics {
   if (!workingHours || !workingHours.start || !workingHours.end) {
     return {
-      totalSlots: 0,
-      occupiedSlots: 0,
+      totalMinutes: 0,
+      occupiedMinutes: 0,
+      completedAppointments: 0,
       deadTimeMinutes: 0,
       occupancyRate: 0,
       totalAppointments: 0,
@@ -223,25 +218,20 @@ export function calculateDayMetrics(
   }
   const dayStart = parseTime(workingHours.start);
   const dayEnd = parseTime(workingHours.end);
-  const totalMinutes = (dayEnd.getTime() - dayStart.getTime()) / 60000;
+  const totalMinutes = Math.max(0, (dayEnd.getTime() - dayStart.getTime()) / 60000);
 
   const dayAppointments = appointments.filter(
     (a) => a.date === date && a.status !== 'cancelled'
   );
 
-  const occupiedMinutes = dayAppointments.reduce((sum, apt) => {
-    const start = parseTime(apt.startTime);
-    const end = parseTime(apt.endTime);
-    return sum + (end.getTime() - start.getTime()) / 60000;
-  }, 0);
-
-  const deadBlocks = detectDeadTime(date, workingHours, appointments, 10);
-  const deadTimeMinutes = deadBlocks.reduce((sum, b) => sum + b.duration, 0);
+  const freeMinutes = detectDeadTime(date, workingHours, appointments, 1).reduce((sum, block) => sum + block.duration, 0);
+  const occupiedMinutes = Math.max(0, totalMinutes - freeMinutes);
 
   return {
-    totalSlots: Math.floor(totalMinutes / 15),
-    occupiedSlots: Math.floor(occupiedMinutes / 15),
-    deadTimeMinutes,
+    totalMinutes,
+    occupiedMinutes,
+    completedAppointments: dayAppointments.filter(appointment => appointment.status === 'completed').length,
+    deadTimeMinutes: freeMinutes,
     occupancyRate: totalMinutes > 0 ? Math.round((occupiedMinutes / totalMinutes) * 100) : 0,
     totalAppointments: dayAppointments.length,
   };

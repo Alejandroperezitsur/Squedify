@@ -42,6 +42,7 @@ export interface Appointment {
   startTime: string; // HH:mm
   endTime: string; // HH:mm
   status: AppointmentStatus;
+  revision?: number;
   notes?: string;
 }
 
@@ -59,8 +60,9 @@ export interface DeadTimeBlock {
 }
 
 export interface DayMetrics {
-  totalSlots: number;
-  occupiedSlots: number;
+  totalMinutes: number;
+  occupiedMinutes: number;
+  completedAppointments: number;
   deadTimeMinutes: number;
   occupancyRate: number;
   totalAppointments: number;

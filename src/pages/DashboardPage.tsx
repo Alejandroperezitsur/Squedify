@@ -76,7 +76,7 @@ export default function DashboardPage() {
               <span className="text-xs font-medium text-gray-500">Ocupación</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">{metrics.occupancyRate}%</p>
-            <p className="text-xs text-gray-400 mt-0.5">{metrics.occupiedSlots} de {metrics.totalSlots} franjas</p>
+            <p className="text-xs text-gray-400 mt-0.5">{metrics.occupiedMinutes} de {metrics.totalMinutes} min · {metrics.completedAppointments} atendidas</p>
           </div>
 
           <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
@@ -161,7 +161,7 @@ export default function DashboardPage() {
                       : 'bg-blue-100 text-blue-700'
                   }`}
                 >
-                  {apt.status === 'completed' ? 'Hecha' : apt.status === 'cancelled' ? 'Cancelada' : 'Pendiente'}
+                  {apt.status === 'completed' ? 'Atendida' : apt.status === 'cancelled' ? 'Cancelada' : 'Pendiente'}
                 </span>
               </div>
             ))}

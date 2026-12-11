@@ -138,11 +138,14 @@ export default function NewAppointmentPage({ existing, reservationGap, onDone }:
     submitting.current = true;
     setSaving(true);
     try {
-      await (existing ? updateAppointment(newApt) : addAppointment(newApt));
+      await (existing ? updateAppointment(newApt, existing) : addAppointment(newApt));
     } catch (error) {
       if (error instanceof Error && error.message === 'Horario ocupado') {
         await loadAppointments().catch(() => undefined);
         showSlotConflict();
+      } else if (error instanceof Error && error.message === 'La cita cambió en otra pestaña') {
+        onDone?.();
+        showToast('La cita cambió en otra pestaña. Revisa la agenda actualizada.', 'error');
       } else {
         setError('No se pudo guardar la cita. Revisa el horario e inténtalo de nuevo.');
       }

@@ -8,7 +8,7 @@ interface AppointmentState {
   loaded: boolean;
   loadAppointments: () => Promise<void>;
   addAppointment: (appointment: Appointment) => Promise<void>;
-  updateAppointment: (appointment: Appointment) => Promise<void>;
+  updateAppointment: (appointment: Appointment, expected: Appointment) => Promise<void>;
   deleteAppointment: (id: string) => Promise<void>;
   getAppointmentsByDate: (date: string) => Appointment[];
   getAppointmentsByClient: (clientId: string) => Appointment[];
@@ -40,16 +40,21 @@ export const useAppointmentStore = create<AppointmentState>((set, get) => ({
     });
     set({ appointments: [...get().appointments, appointment] });
   },
-  updateAppointment: async (appointment) => {
-    await db.transaction('rw', db.appointments, db.business, async () => {
-      await checkAvailability(appointment);
-      await db.appointments.put(appointment);
-    });
-    set({
-      appointments: get().appointments.map((a) =>
-        a.id === appointment.id ? appointment : a
-      ),
-    });
+  updateAppointment: async (appointment, expected) => {
+    try {
+      await db.transaction('rw', db.appointments, db.business, async () => {
+        const current = await db.appointments.get(appointment.id);
+        if (!current || current.status !== 'scheduled' || current.revision !== expected.revision ||
+            current.date !== expected.date || current.startTime !== expected.startTime ||
+            current.endTime !== expected.endTime) {
+          throw new Error('La cita cambió en otra pestaña');
+        }
+        await checkAvailability(appointment);
+        await db.appointments.put({ ...appointment, revision: (current.revision ?? 0) + 1 });
+      });
+    } finally {
+      await get().loadAppointments();
+    }
   },
   deleteAppointment: async (id) => {
     await db.appointments.delete(id);
