@@ -7,7 +7,7 @@ import { useAppointmentStore } from '@/store/appointmentStore';
 import { useServiceStore } from '@/store/serviceStore';
 import { useClientStore } from '@/store/clientStore';
 import { useUIStore } from '@/store/uiStore';
-import { calculateDayMetrics, detectDeadTime } from '@/lib/scheduling';
+import { calculateDayMetrics, detectDeadTime, isOpenOn } from '@/lib/scheduling';
 import { Button } from '@/components/ui/button';
 
 export default function DashboardPage() {
@@ -19,16 +19,17 @@ export default function DashboardPage() {
   const setPage = useUIStore((s) => s.setPage);
 
   const todayStr = selectedDate;
+  const closed = !!profile && !isOpenOn(todayStr, profile);
 
   const metrics = useMemo(() => {
-    if (!profile) return null;
+    if (!profile || closed) return null;
     return calculateDayMetrics(todayStr, profile.workingHours, appointments);
-  }, [todayStr, profile, appointments]);
+  }, [todayStr, profile, appointments, closed]);
 
   const deadBlocks = useMemo(() => {
-    if (!profile) return [];
+    if (!profile || closed) return [];
     return detectDeadTime(todayStr, profile.workingHours, appointments, 15);
-  }, [todayStr, profile, appointments]);
+  }, [todayStr, profile, appointments, closed]);
 
   const todayAppointments = useMemo(() => {
     return appointments
@@ -61,6 +62,8 @@ export default function DashboardPage() {
           )}
         </button>
       </div>
+
+      {closed && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-950">Negocio cerrado</p>}
 
       {/* Metrics cards */}
       {metrics && (
@@ -118,6 +121,7 @@ export default function DashboardPage() {
           <div className="bg-white rounded-2xl border border-gray-100 p-8 text-center">
             <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500">Sin citas hoy</p>
+            {!closed && <>
             <p className="text-xs text-gray-400 mt-1">Tu agenda está libre. ¿Añadimos una?</p>
             <Button
               onClick={() => setPage('new-appointment')}
@@ -127,6 +131,7 @@ export default function DashboardPage() {
             >
               Nueva cita
             </Button>
+            </>}
           </div>
         ) : (
           <div className="space-y-2">
