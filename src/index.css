@@ -126,3 +126,9 @@ body:has([data-appointment-form]) .appointment-fab { display: none; }
     position: static;
   }
 }
+@media (max-width: 639px) and (max-height: 540px) {
+  [data-appointment-form] > .appointment-summary {
+    position: static;
+    box-shadow: none;
+  }
+}
