@@ -108,6 +108,14 @@ body:has([data-appointment-form]) .appointment-fab { display: none; }
 @media (max-width: 639px) {
   body:has([data-appointment-form]) .agenda-nav { display: none; }
   .agenda-scroll:has([data-appointment-form]) { padding-bottom: 0; }
+  [data-appointment-form] {
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+  }
+  [data-appointment-form] > .appointment-summary {
+    margin-block-start: auto;
+  }
   .appointment-summary {
     position: sticky;
     bottom: 0;
