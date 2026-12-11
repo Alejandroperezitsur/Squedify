@@ -1,5 +1,17 @@
-import { parse, format, addMinutes, isBefore, isAfter, isEqual } from 'date-fns';
-import type { Appointment, WorkingHours, TimeSlot, DeadTimeBlock } from '@/types';
+import { parse, format, addMinutes, isBefore, isAfter, isEqual, parseISO, addDays } from 'date-fns';
+import type { Appointment, WorkingHours, TimeSlot, DeadTimeBlock, BusinessProfile } from '@/types';
+
+export function isOpenOn(date: string, profile: BusinessProfile): boolean {
+  return (profile.daysOpen ?? [1, 2, 3, 4, 5]).includes(parseISO(date).getDay());
+}
+
+export function nextOpenDay(date: string, profile: BusinessProfile): string | undefined {
+  const start = parseISO(date);
+  for (let offset = 1; offset <= 7; offset++) {
+    const candidate = format(addDays(start, offset), 'yyyy-MM-dd');
+    if (isOpenOn(candidate, profile)) return candidate;
+  }
+}
 
 /**
  * Parse HH:mm string to Date object (using arbitrary date)
@@ -18,7 +30,7 @@ export function getAvailableSlots(
   appointments: Appointment[],
   serviceDuration: number
 ): TimeSlot[] {
-  if (!workingHours || !workingHours.start || !workingHours.end) return [];
+  if (!workingHours?.start || !workingHours.end || !(slotDuration > 0) || !(serviceDuration > 0)) return [];
   const dayStart = parseTime(workingHours.start);
   const dayEnd = parseTime(workingHours.end);
   const slots: TimeSlot[] = [];
@@ -39,8 +51,7 @@ export function getAvailableSlots(
 
       // Overlap check: slot starts before apt ends AND slot ends after apt starts
       return (
-        (isBefore(current, aptEnd) || isEqual(current, aptEnd)) &&
-        (isBefore(aptStart, slotEnd) || isEqual(aptStart, slotEnd))
+        isBefore(current, aptEnd) && isBefore(aptStart, slotEnd)
       );
     });
 

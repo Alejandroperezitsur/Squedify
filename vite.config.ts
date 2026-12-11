@@ -11,7 +11,7 @@ export default defineConfig({
     name: 'squedify-offline-shell',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const files = [...Object.keys(bundle), 'manifest.json', 'icon-192.png', 'icon-512.png'];
+      const files = [...Object.keys(bundle), 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-32.png', 'apple-touch-icon.png'];
       const revision = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16);
       const worker = readFileSync('public/sw.js', 'utf8').replace('__BUILD_ID__', revision)
         .replace('/*BUILD_ASSETS*/[]', JSON.stringify(files));

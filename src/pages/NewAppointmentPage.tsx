@@ -6,7 +6,7 @@ import { useServiceStore } from '@/store/serviceStore';
 import { useClientStore } from '@/store/clientStore';
 import { useAppointmentStore } from '@/store/appointmentStore';
 import { useUIStore } from '@/store/uiStore';
-import { getAvailableSlots, suggestBestSlots, hasOverlap } from '@/lib/scheduling';
+import { getAvailableSlots, suggestBestSlots, hasOverlap, isOpenOn, nextOpenDay } from '@/lib/scheduling';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,8 +40,10 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
 
   const selectedService = services.find((s) => s.id === selectedServiceId);
 
+  const closed = !!profile && date !== '' && !isOpenOn(date, profile);
+  const nextDate = closed && profile ? nextOpenDay(date, profile) : undefined;
   const slots = useMemo(() => {
-    if (!profile || !selectedService) return [];
+    if (!profile || !selectedService || closed || !date) return [];
     const baseSlots = getAvailableSlots(
       date,
       profile.workingHours,
@@ -56,7 +58,7 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
       selectedService.duration,
       profile.slotDuration
     );
-  }, [date, profile, selectedService, appointments]);
+  }, [date, profile, selectedService, appointments, closed]);
 
   const filteredClients = useMemo(() => {
     if (!clientSearch.trim()) return clients;
@@ -272,8 +274,12 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
         />
       </div>
 
+      {closed && <aside className="rounded-xl bg-amber-50 p-4 text-amber-950">
+        <p className="font-semibold">Negocio cerrado</p>
+        {nextDate && <button className="min-h-11 underline" onClick={() => { setDate(nextDate); setSelectedTime(''); }}>Ir al próximo día disponible</button>}
+      </aside>}
       {/* Time slots */}
-      {selectedService && (
+      {selectedService && !closed && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label>Horario</Label>
@@ -323,7 +329,7 @@ export default function NewAppointmentPage({ existing, onDone }: { existing?: Ap
       {/* Submit */}
       <Button
         onClick={handleSubmit}
-        disabled={!selectedServiceId || !selectedClientId || !selectedTime}
+        disabled={closed || !selectedServiceId || !selectedClientId || !selectedTime}
         className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-base"
       >
         {existing ? 'Guardar cambio' : 'Crear cita'}

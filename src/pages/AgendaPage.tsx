@@ -8,7 +8,7 @@ import { useServiceStore } from '@/store/serviceStore';
 import { useClientStore } from '@/store/clientStore';
 import { useUIStore } from '@/store/uiStore';
 import NewAppointmentPage from './NewAppointmentPage';
-import { detectDeadTime } from '@/lib/scheduling';
+import { detectDeadTime, isOpenOn, nextOpenDay } from '@/lib/scheduling';
 
 export default function AgendaPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -33,10 +33,12 @@ export default function AgendaPage() {
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [appointments, selectedDate]);
 
+  const closed = !!profile && !isOpenOn(selectedDate, profile);
+  const nextDate = closed && profile ? nextOpenDay(selectedDate, profile) : undefined;
   const deadBlocks = useMemo(() => {
-    if (!profile) return [];
+    if (!profile || closed) return [];
     return detectDeadTime(selectedDate, profile.workingHours, appointments, 15);
-  }, [selectedDate, profile, appointments]);
+  }, [selectedDate, profile, appointments, closed]);
 
   const getService = (id: string) => services.find((s) => s.id === id);
   const getClient = (id: string) => clients.find((c) => c.id === id);
@@ -94,8 +96,9 @@ export default function AgendaPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <button
+          aria-label="Día anterior"
           onClick={goPrev}
-          className="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
+          className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -106,8 +109,9 @@ export default function AgendaPage() {
           </p>
         </div>
         <button
+          aria-label="Día siguiente"
           onClick={goNext}
-          className="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
+          className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -124,6 +128,8 @@ export default function AgendaPage() {
           return (
             <button
               key={dayStr}
+              aria-pressed={isSelected}
+              aria-label={format(day, 'EEEE d MMMM', { locale: es }) + (profile && !isOpenOn(dayStr, profile) ? ', cerrado' : '')}
               onClick={() => setSelectedDate(dayStr)}
               className={`flex-1 py-2 rounded-xl flex flex-col items-center gap-0.5 transition-colors ${
                 isSelected
@@ -149,9 +155,14 @@ export default function AgendaPage() {
         })}
       </div>
 
+      {closed && <aside className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+        <p className="font-semibold">Negocio cerrado</p>
+        {nextDate && <button className="min-h-11 underline" onClick={() => setSelectedDate(nextDate)}>Ir al próximo día disponible</button>}
+      </aside>}
+
       {/* Timeline */}
       <div className="space-y-2">
-        {timelineItems.length === 0 ? (
+        {timelineItems.length === 0 && !closed ? (
           <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
             <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500">Sin citas este día</p>
