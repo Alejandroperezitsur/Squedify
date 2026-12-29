@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# Squedify — Agenda y turnos
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> Desarrollo de la aplicación por **[Alejandro Pérez Vázquez](https://github.com/Alejandroperezitsur)**.
 
-Currently, two official plugins are available:
+PWA offline-first para negocios de servicios (barberías, uñas, consultorios): agenda diaria, clientes, servicios, creación/reprogramación/cancelación de citas y cierre de día. Funciona sin conexión una vez cargada.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Demo:** <https://alejandroperezitsur.github.io/Squedify/?demo=1> (agenda de muestra; no modifica datos reales)
+- **Código:** <https://github.com/Alejandroperezitsur/Squedify>
 
-## React Compiler
+## Funcionalidades
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Agenda diaria** con huecos, citas y cierre/reconciliación del día.
+- **Citas:** crear, reprogramar, cancelar y registrar notas; el FAB abre una cita nueva desde cualquier pantalla.
+- **Servicios y clientes** con historial y búsqueda.
+- **Ajustes del negocio:** horario, duración de turnos y datos del perfil.
+- **Offline real:** IndexedDB para datos y service worker con precache del shell (`sw.js` generado en build con hash de versión).
+- **Demo segura:** `?demo=1` carga datos de ejemplo y no toca la información local del usuario.
+- **PWA instalable:** manifest, iconos y `display: standalone`.
 
-## Expanding the ESLint configuration
+## Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+React 19, TypeScript, Vite, Tailwind CSS, componentes shadcn/Radix, Zustand, IndexedDB y Workbox/service worker propio. Pruebas y build con `npm run lint` y `npm run build`.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Uso local
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev      # desarrollo
+npm run lint     # ESLint
+npm run build    # build de producción
+npm run preview  # probar el build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+El deploy se publica automáticamente en GitHub Pages al hacer push a `main` mediante `.github/workflows/pages.yml`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Estructura
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- `src/pages`: Agenda, Nueva cita, Servicios, Clientes, Ajustes, Onboarding y Dashboard.
+- `src/store`: estados de negocio, servicios, clientes, citas y UI (Zustand + persistencia local).
+- `src/demo.ts`, `src/demoMode.ts`: datos y modo de muestra.
+- `public/sw.js`: plantilla del service worker; `vite.config.ts` inyecta la lista de assets y el hash de versión.
+
+## Capturas
+
+Las capturas de la demo viven en el portafolio: <https://alejandroperezdev.com/#proyectos>.
