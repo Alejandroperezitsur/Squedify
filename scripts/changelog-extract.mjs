@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-const version = process.argv[2]?.replace(/^v/, '') || '1.0.0';
+const version = (process.argv[2] || process.env.GITHUB_REF_NAME || 'v1.0.0').replace(/^v/, '');
 const text = readFileSync('CHANGELOG.md', 'utf8');
 const start = text.indexOf(`## [${version}]`);
 if (start < 0) {
