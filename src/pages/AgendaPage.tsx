@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, Plus, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, Plus, Clock, Filter } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { format, addDays, subDays, parseISO, startOfWeek, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useBusinessStore } from '@/store/businessStore';
@@ -17,6 +18,8 @@ export default function AgendaPage() {
   const [reservationGap, setReservationGap] = useState<DeadTimeBlock>();
   const [savedId, setSavedId] = useState<string>();
   const savedEntry = useRef<HTMLDivElement>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterStatus, setFilterStatus] = useState<'all' | 'scheduled' | 'completed' | 'cancelled'>('all');
   const showToast = useUIStore(s => s.showToast);
 
   useEffect(() => {
@@ -41,8 +44,9 @@ export default function AgendaPage() {
   const dayAppointments = useMemo(() => {
     return appointments
       .filter((a) => a.date === selectedDate && a.status !== 'cancelled')
+      .filter((a) => filterStatus === 'all' || a.status === filterStatus)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [appointments, selectedDate]);
+  }, [appointments, selectedDate, filterStatus]);
 
   const closed = !!profile && !isOpenOn(selectedDate, profile);
   const nextDate = closed && profile ? nextOpenDay(selectedDate, profile) : undefined;
@@ -148,6 +152,13 @@ export default function AgendaPage() {
           className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
         >
           <ChevronRight className="w-4 h-4" />
+        </button>
+        <button
+          aria-label="Filtros"
+          onClick={() => setFilterOpen(true)}
+          className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50"
+        >
+          <Filter className="w-4 h-4" />
         </button>
       </div>
 
@@ -307,6 +318,48 @@ export default function AgendaPage() {
           </ul>
         </details>
       )}
+
+      <Dialog open={filterOpen} onOpenChange={setFilterOpen}>
+      <DialogContent className="p-4 sm:p-6" showCloseButton>
+        <DialogHeader>
+          <DialogTitle>Filtrar citas</DialogTitle>
+          <DialogDescription>Selecciona el estado de las citas que deseas ver.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <button
+            onClick={() => { setFilterStatus('all'); setFilterOpen(false); }}
+            className={`w-full text-left px-4 py-2 rounded-lg text-sm ${filterStatus === 'all' ? 'bg-teal-50 text-teal-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+          >
+            Todas las citas
+          </button>
+          <button
+            onClick={() => { setFilterStatus('scheduled'); setFilterOpen(false); }}
+            className={`w-full text-left px-4 py-2 rounded-lg text-sm ${filterStatus === 'scheduled' ? 'bg-teal-50 text-teal-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+          >
+            Pendientes
+          </button>
+          <button
+            onClick={() => { setFilterStatus('completed'); setFilterOpen(false); }}
+            className={`w-full text-left px-4 py-2 rounded-lg text-sm ${filterStatus === 'completed' ? 'bg-teal-50 text-teal-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+          >
+            Atendidas
+          </button>
+          <button
+            onClick={() => { setFilterStatus('cancelled'); setFilterOpen(false); }}
+            className={`w-full text-left px-4 py-2 rounded-lg text-sm ${filterStatus === 'cancelled' ? 'bg-teal-50 text-teal-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}`}
+          >
+            Canceladas
+          </button>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <button className="w-full rounded-lg bg-white border border-gray-200 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+              Cerrar
+            </button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </div>
   );
 }
