@@ -163,7 +163,6 @@ export default function AgendaPage() {
             <button
               key={dayStr}
               aria-pressed={isSelected}
-              aria-label={format(day, 'EEEE d MMMM', { locale: es }) + (profile && !isOpenOn(dayStr, profile) ? ', cerrado' : '')}
               onClick={() => setSelectedDate(dayStr)}
               className={`flex-1 min-w-0 min-h-11 py-2 rounded-xl flex flex-col items-center gap-0.5 transition-colors ${
                 isSelected
@@ -177,6 +176,7 @@ export default function AgendaPage() {
               <span className="text-sm font-bold">{format(day, 'd')}</span>
               {count > 0 && (
                 <span
+                  aria-hidden="true"
                   className={`text-[9px] font-bold px-1 rounded-full ${
                     isSelected ? 'bg-white/30' : 'bg-teal-100 text-teal-700'
                   }`}
@@ -184,6 +184,9 @@ export default function AgendaPage() {
                   {count}
                 </span>
               )}
+              <span className="sr-only">
+                {` ${format(day, 'MMMM', { locale: es })}${profile && !isOpenOn(dayStr, profile) ? ', cerrado' : ''}${count > 0 ? `, ${count} citas` : ''}`}
+              </span>
             </button>
           );
         })}
@@ -200,7 +203,7 @@ export default function AgendaPage() {
           <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
             <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500">Sin citas este día</p>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               La agenda está libre. Aprovecha para organizar nuevos turnos.
             </p>
             <button
@@ -250,7 +253,7 @@ export default function AgendaPage() {
                       </div>
                     )}
                     {item.data.notes && (
-                      <p className="text-xs text-gray-400 mt-1 italic">{item.data.notes}</p>
+                      <p className="text-xs text-gray-500 mt-1 italic">{item.data.notes}</p>
                     )}
                   </div>
                   <span

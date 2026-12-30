@@ -246,7 +246,7 @@ export default function NewAppointmentPage({ existing, reservationGap, onDone }:
       <div className="space-y-2">
         {selectedClient ? <Label>Cliente</Label> : <Label htmlFor="appointment-client">Cliente</Label>}
         {!selectedClient && <div className="relative">
-          <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
             id="appointment-client"
             ref={element => {
@@ -278,7 +278,7 @@ export default function NewAppointmentPage({ existing, reservationGap, onDone }:
                 className="w-full min-h-11 px-4 py-2.5 text-left hover:bg-gray-50 flex items-center justify-between border-b border-gray-100 last:border-0"
               >
                 <span className="text-sm text-gray-900">{client.name}</span>
-                {client.phone && <span className="text-xs text-gray-400">{client.phone}</span>}
+                {client.phone && <span className="text-xs text-gray-500">{client.phone}</span>}
               </button>
             ))}
           </div>

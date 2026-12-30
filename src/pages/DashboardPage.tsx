@@ -76,7 +76,7 @@ export default function DashboardPage() {
               <span className="text-xs font-medium text-gray-500">Ocupación</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">{metrics.occupancyRate}%</p>
-            <p className="text-xs text-gray-400 mt-0.5">{metrics.occupiedMinutes} de {metrics.totalMinutes} min · {metrics.completedAppointments} atendidas</p>
+            <p className="text-xs text-gray-500 mt-0.5">{metrics.occupiedMinutes} de {metrics.totalMinutes} min · {metrics.completedAppointments} atendidas</p>
           </div>
 
           <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
@@ -87,7 +87,7 @@ export default function DashboardPage() {
               <span className="text-xs font-medium text-gray-500">Tiempo muerto</span>
             </div>
             <p className="text-2xl font-bold text-gray-900">{metrics.deadTimeMinutes}m</p>
-            <p className="text-xs text-gray-400 mt-0.5">{deadBlocks.length} huecos detectados</p>
+            <p className="text-xs text-gray-500 mt-0.5">{deadBlocks.length} huecos detectados</p>
           </div>
         </div>
       )}
@@ -122,7 +122,7 @@ export default function DashboardPage() {
             <CalendarDays className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500">Sin citas hoy</p>
             {!closed && <>
-            <p className="text-xs text-gray-400 mt-1">Tu agenda está libre. ¿Añadimos una?</p>
+            <p className="text-xs text-gray-500 mt-1">Tu agenda está libre. ¿Añadimos una?</p>
             <Button
               onClick={() => setPage('new-appointment')}
               variant="outline"
@@ -172,19 +172,19 @@ export default function DashboardPage() {
       {/* Quick stats */}
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-white rounded-xl p-3 border border-gray-100 text-center">
-          <Users className="w-4 h-4 text-gray-400 mx-auto mb-1" />
+          <Users className="w-4 h-4 text-gray-500 mx-auto mb-1" />
           <p className="text-lg font-bold text-gray-900">{clients.length}</p>
-          <p className="text-[10px] text-gray-400">Clientes</p>
+          <p className="text-[10px] text-gray-500">Clientes</p>
         </div>
         <div className="bg-white rounded-xl p-3 border border-gray-100 text-center">
-          <CalendarDays className="w-4 h-4 text-gray-400 mx-auto mb-1" />
+          <CalendarDays className="w-4 h-4 text-gray-500 mx-auto mb-1" />
           <p className="text-lg font-bold text-gray-900">{appointments.filter(a => a.status !== 'cancelled').length}</p>
-          <p className="text-[10px] text-gray-400">Citas</p>
+          <p className="text-[10px] text-gray-500">Citas</p>
         </div>
         <div className="bg-white rounded-xl p-3 border border-gray-100 text-center">
-          <TrendingUp className="w-4 h-4 text-gray-400 mx-auto mb-1" />
+          <TrendingUp className="w-4 h-4 text-gray-500 mx-auto mb-1" />
           <p className="text-lg font-bold text-gray-900">{services.length}</p>
-          <p className="text-[10px] text-gray-400">Servicios</p>
+          <p className="text-[10px] text-gray-500">Servicios</p>
         </div>
       </div>
     </div>

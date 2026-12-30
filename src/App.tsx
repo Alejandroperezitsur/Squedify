@@ -145,7 +145,7 @@ export default function App() {
                 key={item.page}
                 onClick={() => setPage(item.page)}
                 className={`flex flex-col items-center justify-center gap-0.5 w-16 h-full transition-colors ${
-                  isActive ? 'text-teal-600' : 'text-gray-400 hover:text-gray-600'
+                  isActive ? 'text-teal-700' : 'text-gray-600 hover:text-gray-800'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5px]' : 'stroke-2'}`} />

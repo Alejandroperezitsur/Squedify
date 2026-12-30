@@ -19,7 +19,7 @@ PWA offline-first para negocios de servicios (barberías, uñas, consultorios): 
 
 ## Stack
 
-React 19, TypeScript, Vite, Tailwind CSS, componentes shadcn/Radix, Zustand, IndexedDB y Workbox/service worker propio. Pruebas y build con `npm run lint` y `npm run build`.
+React 19, TypeScript, Vite, Tailwind CSS, componentes shadcn/Radix (solo los usados), Zustand, Dexie/IndexedDB y service worker propio. El motor de agenda (`src/lib/scheduling.ts`) y la persistencia tienen pruebas con Vitest y fake-indexeddb; el resto de dependencias sin uso fue retirado en la fase de ingenier?a.
 
 ## Uso local
 

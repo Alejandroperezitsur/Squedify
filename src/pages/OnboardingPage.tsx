@@ -128,7 +128,7 @@ export default function OnboardingPage() {
             <div className="space-y-2">
               <Label htmlFor="start">Hora apertura</Label>
               <div className="relative">
-                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="start"
                   type="time"
@@ -141,7 +141,7 @@ export default function OnboardingPage() {
             <div className="space-y-2">
               <Label htmlFor="end">Hora cierre</Label>
               <div className="relative">
-                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <Input
                   id="end"
                   type="time"
@@ -193,7 +193,7 @@ export default function OnboardingPage() {
                   className={`h-14 rounded-xl text-xs font-semibold transition-all ${
                     daysOpen.includes(day.value)
                       ? 'bg-teal-600 text-white shadow-md'
-                      : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                   }`}
                 >
                   {day.label}

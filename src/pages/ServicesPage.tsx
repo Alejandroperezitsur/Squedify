@@ -80,7 +80,7 @@ export default function ServicesPage() {
         <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center">
           <Palette className="w-10 h-10 text-gray-300 mx-auto mb-3" />
           <p className="text-sm font-medium text-gray-500">Sin servicios</p>
-          <p className="text-xs text-gray-400 mt-1">Crea servicios para empezar a agendar</p>
+          <p className="text-xs text-gray-500 mt-1">Crea servicios para empezar a agendar</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -102,7 +102,7 @@ export default function ServicesPage() {
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => handleEdit(service)}
-                  className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                  className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-600 transition-colors"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
@@ -112,7 +112,7 @@ export default function ServicesPage() {
                       await deleteService(service.id);
                     }
                   }}
-                  className="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors"
+                  className="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

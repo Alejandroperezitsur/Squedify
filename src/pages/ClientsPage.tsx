@@ -74,7 +74,7 @@ export default function ClientsPage() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -89,7 +89,7 @@ export default function ClientsPage() {
           <p className="text-sm font-medium text-gray-500">
             {search ? 'Sin resultados' : 'Sin clientes'}
           </p>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             {search ? 'Intenta otra búsqueda' : 'Crea tu primer cliente'}
           </p>
         </div>
@@ -109,13 +109,13 @@ export default function ClientsPage() {
                     </p>
                   )}
                   {client.notes && (
-                    <p className="text-xs text-gray-400 mt-1 italic">{client.notes}</p>
+                    <p className="text-xs text-gray-500 mt-1 italic">{client.notes}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => handleEdit(client)}
-                    className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+                    className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500 hover:text-gray-600 transition-colors"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
@@ -125,7 +125,7 @@ export default function ClientsPage() {
                         await deleteClient(client.id);
                       }
                     }}
-                    className="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors"
+                    className="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

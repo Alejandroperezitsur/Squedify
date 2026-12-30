@@ -195,7 +195,7 @@ export default function SettingsPage() {
                 className={`h-10 rounded-lg text-xs font-semibold transition-all ${
                   daysOpen.includes(day.value)
                     ? 'bg-teal-600 text-white'
-                    : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                 }`}
               >
                 {day.label}
