@@ -40,6 +40,12 @@ El deploy se publica automáticamente en GitHub Pages al hacer push a `main` med
 - `src/demo.ts`, `src/demoMode.ts`: datos y modo de muestra.
 - `public/sw.js`: plantilla del service worker; `vite.config.ts` inyecta la lista de assets y el hash de versión.
 
+## Releases
+
+- Releases permanentes y paquetes ZIP con checksums: <https://github.com/Alejandroperezitsur/Squedify/releases>
+- `main` despliega en GitHub Pages continuamente; un tag anotado `vX.Y.Z` verifica `package.json`, vuelve a desplegar Pages y crea el GitHub Release.
+- Proceso completo: [`docs/release-process.md`](docs/release-process.md). Historial: [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Capturas
 
 Las capturas de la demo viven en el portafolio: <https://alejandroperezdev.com/#proyectos>.

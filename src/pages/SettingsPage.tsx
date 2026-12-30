@@ -205,6 +205,10 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      <div className="text-center text-xs text-gray-500 py-1" title="Versión de esta compilación">
+        {import.meta.env.VITE_APP_VERSION || 'v1.0.0'} · Squedify
+      </div>
+
       {/* Data management */}
       <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">
         <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">Datos</h2>
